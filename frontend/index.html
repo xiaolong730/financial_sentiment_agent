@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金融舆情分析智能体</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        .left-panel {
+            width: 30%;
+            background-color: #fff;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .right-panel {
+            width: 70%;
+            background-color: #fafafa;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .header {
+            padding: 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #1a73e8;
+        }
+        
+        .input-section {
+            margin-top: 80px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .input-section textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 100px;
+            font-size: 14px;
+        }
+        
+        .input-section button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background-color: #1a73e8;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .input-section button:hover {
+            background-color: #1557b0;
+        }
+        
+        .logs-section {
+            margin-top: 20px;
+        }
+        
+        .log-item {
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid #1a73e8;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .log-item .stage {
+            font-weight: bold;
+            color: #1a73e8;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        .log-item .message {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #555;
+        }
+        
+        .log-item .timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        .log-item.plan {
+            border-left-color: #34a853;
+        }
+        
+        .log-item.tool {
+            border-left-color: #fbbc05;
+        }
+        
+        .log-item.result {
+            border-left-color: #4285f4;
+        }
+        
+        .log-item.error {
+            border-left-color: #ea4335;
+        }
+        
+        .report-section {
+            margin-top: 80px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .report-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .report-content {
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+            line-height: 1.5;
+        }
+        
+        .markdown-content {
+            line-height: 1.8;
+        }
+        
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        
+        .markdown-content th, .markdown-content td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        .markdown-content th {
+            background-color: #f2f2f2;
+        }
+        
+        .markdown-content code {
+            background-color: #f5f5f5;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .markdown-content pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        
+        .download-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #4285f4;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .download-btn:hover {
+            background-color: #3367d6;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>金融舆情分析智能体</h1>
+    </div>
+    
+    <div class="container">
+        <div class="left-panel">
+            <div class="input-section">
+                <textarea id="userInput" placeholder="请输入您的金融舆情分析需求，例如：帮我分析 2026 年 Q1 新能源行业金融舆情趋势"></textarea>
+                <button id="analyzeBtn">分析</button>
+            </div>
+            
+            <div class="logs-section">
+                <h3>智能体思考链路</h3>
+                <div id="logsContainer"></div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <div class="report-section">
+                <h2>分析报告</h2>
+                <div id="reportContainer" class="markdown-content"></div>
+                <button id="downloadBtn" class="download-btn" style="display: none;">下载为 PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('analyzeBtn').addEventListener('click', async function() {
+            const userInput = document.getElementById('userInput').value;
+            if (!userInput) {
+                alert('请输入分析需求');
+                return;
+            }
+            
+            // 清空之前的结果
+            document.getElementById('logsContainer').innerHTML = '';
+            document.getElementById('reportContainer').innerHTML = '';
+            document.getElementById('downloadBtn').style.display = 'none';
+            
+            // 显示加载状态
+            this.innerHTML = '<span class="loading"></span> 分析中...';
+            this.disabled = true;
+            
+            try {
+                const response = await fetch('http://localhost:8000/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ user_input: userInput })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('分析失败');
+                }
+                
+                const result = await response.json();
+                
+                // 显示日志
+                const logsContainer = document.getElementById('logsContainer');
+                let stepNumber = 1;
+                result.logs.forEach(log => {
+                    const logItem = document.createElement('div');
+                    
+                    // 根据日志类型添加不同的CSS类
+                    let logClass = 'log-item';
+                    if (log.stage.includes('任务规划')) {
+                        logClass += ' plan';
+                    } else if (log.stage.includes('工具调用')) {
+                        logClass += ' tool';
+                    } else if (log.stage.includes('工具结果')) {
+                        logClass += ' result';
+                    } else if (log.stage.includes('错误')) {
+                        logClass += ' error';
+                    }
+                    logItem.className = logClass;
+                    
+                    // 格式化时间戳
+                    const timestamp = new Date(log.timestamp * 1000).toLocaleTimeString();
+                    
+                    // 提取步骤信息
+                    let stepInfo = '';
+                    if (log.stage.includes('需求解析')) {
+                        stepInfo = `[步骤 ${stepNumber++}] `;
+                    } else if (log.stage.includes('任务规划')) {
+                        stepInfo = `[步骤 ${stepNumber++}] `;
+                    } else if (log.stage.includes('工具调用')) {
+                        stepInfo = `[步骤 ${stepNumber++}] `;
+                    } else if (log.stage.includes('报告生成')) {
+                        stepInfo = `[步骤 ${stepNumber++}] `;
+                    }
+                    
+                    logItem.innerHTML = `
+                        <div class="stage">${stepInfo}${log.stage}</div>
+                        <div class="message">${log.message}</div>
+                        <div class="timestamp">${timestamp}</div>
+                    `;
+                    logsContainer.appendChild(logItem);
+                });
+                
+                // 显示报告
+                const reportContainer = document.getElementById('reportContainer');
+                reportContainer.innerHTML = markdownToHtml(result.report);
+                
+                // 显示下载按钮
+                document.getElementById('downloadBtn').style.display = 'block';
+                
+            } catch (error) {
+                alert('分析失败: ' + error.message);
+            } finally {
+                this.innerHTML = '分析';
+                this.disabled = false;
+            }
+        });
+        
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            // 简单实现，实际项目中应使用专业PDF生成库
+            const reportContent = document.getElementById('reportContainer').innerHTML;
+            const blob = new Blob(['<!DOCTYPE html><html><body>' + reportContent + '</body></html>'], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '金融舆情分析报告.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+        
+        function markdownToHtml(markdown) {
+            // 简单的Markdown转HTML实现
+            return markdown
+                .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+                .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+                .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+                .replace(/^- (.*$)/gim, '<li>$1</li>')
+                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+                .replace(/```(.*?)```/s, '<pre><code>$1</code></pre>')
+                .replace(/\|(.*?)\|/gim, '<td>$1</td>')
+                .replace(/(<td>.*<\/td>)/s, '<tr>$1</tr>')
+                .replace(/(<tr>.*<\/tr>)/s, '<table>$1</table>');
+        }
+    </script>
+</body>
+</html>
